@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>من سيربح التحدي - الغابات المعتدلة الباردة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle, #1a2a6c, #b21f1f, #fdbb2d);
+            background-attachment: fixed;
+            height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+
+        .millionaire-bg {
+            background: radial-gradient(circle, #0e1a40 0%, #020512 100%);
+        }
+
+        .diamond-btn {
+            clip-path: polygon(5% 0%, 95% 0%, 100% 50%, 95% 100%, 5% 100%, 0% 50%);
+            background: linear-gradient(180deg, #2b3a67 0%, #162241 100%);
+            border: 2px solid #d4af37;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-align: right;
+            padding-right: 2rem;
+        }
+
+        .diamond-btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #d4af37 0%, #8a6d3b 100%);
+            color: #000;
+        }
+
+        .diamond-btn.correct {
+            background: linear-gradient(180deg, #28a745 0%, #1e7e34 100%) !important;
+            border-color: #fff;
+        }
+
+        .diamond-btn.wrong {
+            background: linear-gradient(180deg, #dc3545 0%, #a71d2a 100%) !important;
+            border-color: #fff;
+        }
+
+        .timer-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid #d4af37;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 0 15px #d4af37;
+        }
+
+        .lifeline-btn {
+            width: 60px;
+            height: 40px;
+            border-radius: 20px;
+            background: #d4af37;
+            color: #000;
+            font-weight: bold;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .lifeline-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .hidden-el { display: none; }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .active-player {
+            border: 3px solid #fdbb2d;
+            animation: pulse 1s infinite;
+            background: rgba(253, 187, 45, 0.2);
+        }
+
+        .option-number {
+            color: #d4af37;
+            margin-left: 10px;
+            font-weight: 900;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center millionaire-bg">
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="max-w-2xl w-full p-8 rounded-3xl bg-black/60 backdrop-blur-md border-2 border-[#d4af37] text-center shadow-2xl mx-4">
+        <h1 class="text-4xl md:text-5xl font-black mb-4 text-[#d4af37]">من سيربح التحدي؟</h1>
+        <h2 class="text-xl mb-6 text-gray-200">موضوع الدرس: الغابات المعتدلة الباردة (ص 63 - 65)</h2>
+        
+        <div class="space-y-4 mb-8">
+            <input type="text" id="p1-name" placeholder="اسم الطالب الأول" class="w-full p-3 rounded-lg bg-gray-800 border border-[#d4af37] text-white text-center focus:outline-none">
+            <input type="text" id="p2-name" placeholder="اسم الطالب الثاني" class="w-full p-3 rounded-lg bg-gray-800 border border-[#d4af37] text-white text-center focus:outline-none">
+        </div>
+
+        <div class="text-right text-sm text-gray-300 space-y-2 mb-8 border-t border-gray-600 pt-4">
+            <p class="font-bold text-[#d4af37]">شروط اللعبة:</p>
+            <p>1. يتكون التحدي من 10 أسئلة موزعة بالتناوب بين الطالبين.</p>
+            <p>2. لديك 30 ثانية لكل سؤال، وكل ثانية متبقية تساوي نقطة في رصيدك.</p>
+            <p>3. لكل طالب وسيلة مساعدة (حذف إجابتين) تستخدم لمرة واحدة فقط.</p>
+            <p>4. الطالب الذي يجمع أكبر عدد من النقاط هو الفائز.</p>
+        </div>
+
+        <button onclick="startGame()" class="px-10 py-3 bg-[#d4af37] text-black font-bold rounded-full text-xl hover:bg-yellow-400 transition transform hover:scale-110">ابدأ التحدي</button>
+        
+        <p class="mt-6 text-xs text-gray-400">عمل أ. عبدالله الشواف</p>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden-el w-full max-w-4xl p-4 md:p-8 flex flex-col items-center">
+        
+        <!-- Header Info -->
+        <div class="w-full flex justify-between items-center mb-10 gap-4">
+            <div id="p1-card" class="p-3 rounded-xl border border-gray-600 text-center flex-1">
+                <p id="p1-display-name" class="font-bold text-sm md:text-base">الطالب 1</p>
+                <p id="p1-score" class="text-[#d4af37] text-xl font-black">0</p>
+                <button id="p1-5050" onclick="useLifeline(0)" class="lifeline-btn mx-auto mt-2">50:50</button>
+            </div>
+
+            <div class="flex flex-col items-center">
+                <div id="timer" class="timer-circle">30</div>
+                <p class="text-xs mt-2 text-[#d4af37]">رقم السؤال: <span id="q-num">1</span>/10</p>
+            </div>
+
+            <div id="p2-card" class="p-3 rounded-xl border border-gray-600 text-center flex-1">
+                <p id="p2-display-name" class="font-bold text-sm md:text-base">الطالب 2</p>
+                <p id="p2-score" class="text-[#d4af37] text-xl font-black">0</p>
+                <button id="p2-5050" onclick="useLifeline(1)" class="lifeline-btn mx-auto mt-2">50:50</button>
+            </div>
+        </div>
+
+        <!-- Question Section -->
+        <div id="question-box" class="w-full text-center mb-8">
+            <h3 id="question-text" class="text-xl md:text-3xl font-bold p-6 bg-black/40 rounded-2xl border-l-4 border-r-4 border-[#d4af37]">جاري تحميل السؤال...</h3>
+        </div>
+
+        <!-- Options Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+            <button onclick="checkAnswer(0)" class="option-btn diamond-btn p-5 text-lg font-bold">1. خيار</button>
+            <button onclick="checkAnswer(1)" class="option-btn diamond-btn p-5 text-lg font-bold">2. خيار</button>
+            <button onclick="checkAnswer(2)" class="option-btn diamond-btn p-5 text-lg font-bold">3. خيار</button>
+            <button onclick="checkAnswer(3)" class="option-btn diamond-btn p-5 text-lg font-bold">4. خيار</button>
+        </div>
+
+        <!-- Controls -->
+        <div class="mt-10">
+            <button id="next-btn" onclick="loadNextQuestion()" class="hidden-el px-8 py-3 bg-white text-black font-black rounded-full hover:bg-gray-200 transition">السؤال التالي</button>
+        </div>
+
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" class="hidden-el max-w-2xl w-full p-8 rounded-3xl bg-black/60 backdrop-blur-md border-2 border-[#d4af37] text-center shadow-2xl mx-4">
+        <h1 class="text-4xl font-black mb-4 text-[#d4af37]">نهاية التحدي!</h1>
+        <div id="winner-announcement" class="text-2xl mb-8 font-bold"></div>
+        
+        <div class="flex justify-around mb-8 bg-gray-900/50 p-6 rounded-xl">
+            <div>
+                <p id="final-p1-name" class="font-bold"></p>
+                <p id="final-p1-score" class="text-3xl font-black text-[#d4af37]"></p>
+            </div>
+            <div class="border-l border-gray-600"></div>
+            <div>
+                <p id="final-p2-name" class="font-bold"></p>
+                <p id="final-p2-score" class="text-3xl font-black text-[#d4af37]"></p>
+            </div>
+        </div>
+
+        <button onclick="location.reload()" class="px-10 py-3 bg-[#d4af37] text-black font-bold rounded-full text-xl hover:bg-yellow-400 transition">تحدي جديد</button>
+    </div>
+
+    <script>
+        const questionBank = [
+            { id: 1, q: "تنخفض درجة الحرارة في شتاء الغابات المعتدلة الباردة عن:", options: ["الصفر المئوي", "10 درجات", "15 درجة", "5 درجات"], correct: 0 },
+            { id: 2, q: "تبلغ درجة حرارة الصيف في هذا الإقليم أكثر من:", options: ["25 م", "15 م", "20 م", "30 م"], correct: 1 },
+            { id: 3, q: "تزداد كمية المطر شتاءً في غرب القارات تبعاً لتأثرها بالرياح:", options: ["التجارية", "القطبية", "العكسية الغربية", "الموسمية"], correct: 2 },
+            { id: 4, q: "تتراوح كمية المطر السنوي في هذا الإقليم بين:", options: ["10 - 20 بوصة", "30 - 60 بوصة", "70 - 100 بوصة", "5 - 15 بوصة"], correct: 1 },
+            { id: 5, q: "من الأشجار النفضية التي تم ذكرها في الدرس:", options: ["الصنوبر", "الأرز", "البلوط والزان", "الشربين"], correct: 2 },
+            { id: 6, q: "تعرف الغابات الصنوبرية باسم:", options: ["الساوانا", "التايجا", "الاستبس", "البامباس"], correct: 1 },
+            { id: 7, q: "تبلغ نسبة الغابات الصنوبرية في فنلندا:", options: ["50%", "40%", "60%", "70%"], correct: 2 },
+            { id: 8, q: "تبلغ نسبة الغابات الصنوبرية في السويد:", options: ["50%", "60%", "30%", "45%"], correct: 0 },
+            { id: 9, q: "حيوان يفضل العزلة ويعتمد في صيده على حاسة السمع الهائلة:", options: ["الدب", "الذئب", "الوشق", "الثعلب"], correct: 2 },
+            { id: 10, q: "الموطن الرئيسي لحيوان السمور هو:", options: ["أستراليا", "كندا وروسيا", "البرازيل", "مصر"], correct: 1 },
+            { id: 11, q: "أي من هذه الحيوانات يعتبر من آكلة العشب في الإقليم:", options: ["المنك", "الكاريبو", "الوشق", "السمور"], correct: 1 },
+            { id: 12, q: "تسمى الغابات المخروطية بـ 'غابات الأخشاب الرخوة' لأن:", options: ["أوراقها إبرية", "أخشابها أقل صلابة", "تنمو بسرعة", "أشجارها قصيرة"], correct: 1 },
+            { id: 13, q: "الموطن الرئيسي لحيوان الظربان الأمريكي هو:", options: ["أمريكا الشمالية", "أوروبا", "آسيا", "أفريقيا"], correct: 0 },
+            { id: 14, q: "أي من هذه الحيوانات يقضي أوقاتاً طويلة في المياه:", options: ["السنجاب", "الظربان", "ثعلب الماء", "الأيل"], correct: 2 },
+            { id: 15, q: "لون فراء حيوان الظربان الأمريكي السائد هو:", options: ["بني", "أبيض", "أسود", "رمادي"], correct: 2 }
+        ];
+
+        let players = [
+            { name: "", score: 0, lifelineUsed: false },
+            { name: "", score: 0, lifelineUsed: false }
+        ];
+
+        let selectedQuestions = [];
+        let currentIdx = 0;
+        let timer;
+        let timeLeft = 30;
+        let activePlayerIdx = 0;
+        let canAnswer = false;
+
+        // Audio Context for sounds
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (type === 'correct') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            }
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function startGame() {
+            const p1 = document.getElementById('p1-name').value.trim() || "الطالب 1";
+            const p2 = document.getElementById('p2-name').value.trim() || "الطالب 2";
+            
+            players[0].name = p1;
+            players[1].name = p2;
+
+            document.getElementById('p1-display-name').innerText = p1;
+            document.getElementById('p2-display-name').innerText = p2;
+
+            selectedQuestions = [...questionBank]
+                .sort(() => Math.random() - 0.5)
+                .slice(0, 10)
+                .sort((a, b) => a.id - b.id);
+
+            document.getElementById('start-screen').classList.add('hidden-el');
+            document.getElementById('game-screen').classList.remove('hidden-el');
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            timeLeft = 30;
+            updateTimerDisplay();
+            
+            const q = selectedQuestions[currentIdx];
+            document.getElementById('q-num').innerText = currentIdx + 1;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('next-btn').classList.add('hidden-el');
+
+            const btns = document.querySelectorAll('.option-btn');
+            let indices = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+            
+            btns.forEach((btn, i) => {
+                const optIdx = indices[i];
+                // Add Numbering 1 to 4
+                btn.innerHTML = `<span class="option-number">${i + 1}.</span> ${q.options[optIdx]}`;
+                btn.dataset.isCorrect = (optIdx === q.correct);
+                btn.className = "option-btn diamond-btn p-5 text-lg font-bold";
+                btn.disabled = false;
+                btn.style.visibility = "visible";
+            });
+
+            activePlayerIdx = currentIdx % 2;
+            document.getElementById('p1-card').classList.toggle('active-player', activePlayerIdx === 0);
+            document.getElementById('p2-card').classList.toggle('active-player', activePlayerIdx === 1);
+
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    endTurn(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 5) {
+                document.getElementById('timer').style.color = "#ff4d4d";
+                document.getElementById('timer').style.boxShadow = "0 0 15px #ff4d4d";
+            } else {
+                document.getElementById('timer').style.color = "#d4af37";
+                document.getElementById('timer').style.boxShadow = "0 0 15px #d4af37";
+            }
+        }
+
+        function useLifeline(playerIdx) {
+            if (activePlayerIdx !== playerIdx || !canAnswer) return;
+            if (players[playerIdx].lifelineUsed) return;
+
+            const btns = Array.from(document.querySelectorAll('.option-btn'));
+            const wrongBtns = btns.filter(b => b.dataset.isCorrect === "false");
+            
+            wrongBtns.sort(() => Math.random() - 0.5);
+            wrongBtns[0].style.visibility = "hidden";
+            wrongBtns[1].style.visibility = "hidden";
+
+            players[playerIdx].lifelineUsed = true;
+            document.getElementById(`p${playerIdx + 1}-5050`).disabled = true;
+        }
+
+        function checkAnswer(btnIdx) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            clearInterval(timer);
+
+            const btns = document.querySelectorAll('.option-btn');
+            const clickedBtn = btns[btnIdx];
+            const isCorrect = clickedBtn.dataset.isCorrect === "true";
+
+            if (isCorrect) {
+                clickedBtn.classList.add('correct');
+                players[activePlayerIdx].score += timeLeft;
+                updateScores();
+                playSound('correct');
+            } else {
+                clickedBtn.classList.add('wrong');
+                btns.forEach(b => {
+                    if (b.dataset.isCorrect === "true") b.classList.add('correct');
+                });
+                playSound('wrong');
+            }
+
+            document.getElementById('next-btn').classList.remove('hidden-el');
+        }
+
+        function endTurn(isTimeOut) {
+            canAnswer = false;
+            clearInterval(timer);
+            if (isTimeOut) {
+                const btns = document.querySelectorAll('.option-btn');
+                btns.forEach(b => {
+                    if (b.dataset.isCorrect === "true") b.classList.add('correct');
+                    b.disabled = true;
+                });
+                playSound('wrong');
+            }
+            document.getElementById('next-btn').classList.remove('hidden-el');
+        }
+
+        function updateScores() {
+            document.getElementById('p1-score').innerText = players[0].score;
+            document.getElementById('p2-score').innerText = players[1].score;
+        }
+
+        function loadNextQuestion() {
+            currentIdx++;
+            if (currentIdx < 10) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden-el');
+            document.getElementById('end-screen').classList.remove('hidden-el');
+
+            document.getElementById('final-p1-name').innerText = players[0].name;
+            document.getElementById('final-p2-name').innerText = players[1].name;
+            document.getElementById('final-p1-score').innerText = players[0].score;
+            document.getElementById('final-p2-score').innerText = players[1].score;
+
+            let winnerText = "";
+            if (players[0].score > players[1].score) {
+                winnerText = `الفائز هو: ${players[0].name} 🏆`;
+            } else if (players[1].score > players[0].score) {
+                winnerText = `الفائز هو: ${players[1].name} 🏆`;
+            } else {
+                winnerText = "النتيجة تعادل! 🤝";
+            }
+            document.getElementById('winner-announcement').innerText = winnerText;
+        }
+    </script>
+</body>
+</html>
